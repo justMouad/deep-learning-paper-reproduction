@@ -1,0 +1,2 @@
+_target_: phuber.loss.PHuberCrossEntropy
+tau: 10
