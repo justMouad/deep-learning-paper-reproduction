@@ -1,0 +1,2 @@
+_target_: phuber.loss.GeneralizedCrossEntropy
+q: 0.7
