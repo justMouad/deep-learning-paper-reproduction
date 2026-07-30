@@ -112,3 +112,4 @@ def resnet50(**kwargs: Any) -> ResNet:
        **kwargs: Keyword arguments, notably num_classes for the number of classes
     """
     return ResNet(Bottleneck, [3, 4, 6, 3], **kwargs)
+
