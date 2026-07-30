@@ -323,3 +323,4 @@ class Trainer:
             raise ValueError("Starting epoch is larger than total epochs")
 
         self.logger.info(f"Checkpoint loaded, resuming from epoch {self.start_epoch}")
+
