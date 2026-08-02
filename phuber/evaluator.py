@@ -84,3 +84,4 @@ class Evaluator:
         checkpoint = torch.load(checkpoint_path, map_location=self.device)
         self.model.load_state_dict(checkpoint["model"])
         self.logger.info(f"Checkpoint loaded: {checkpoint_path}")
+
