@@ -84,3 +84,4 @@ def cifar100_transform(augment: bool = False) -> Callable:
     mean = (0.5071, 0.4867, 0.4408)
     std = (0.2675, 0.2565, 0.2761)
     return cifar_transform(mean, std, augment)
+
