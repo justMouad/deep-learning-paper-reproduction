@@ -83,3 +83,4 @@ class ConstantLR(torch.optim.lr_scheduler.LambdaLR):
         # More info: https://github.com/pytorch/pytorch/issues/46405
         with warnings.catch_warnings(record=True):
             return super().state_dict()
+
