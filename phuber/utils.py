@@ -64,3 +64,4 @@ def truncated_normal(size, threshold=1):
 
     """
     return truncnorm.rvs(-threshold, threshold, size=size)
+
