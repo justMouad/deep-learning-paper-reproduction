@@ -156,3 +156,4 @@ def outlier_dataset(seed=None) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.n
     )
 
     return inlier_feats, inlier_labels, outlier_feats, outlier_labels
+
