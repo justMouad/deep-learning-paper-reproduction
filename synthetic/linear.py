@@ -80,3 +80,4 @@ def evaluate_linear(
     acc = np.mean(np.equal(preds, labels)).item()
 
     return loss, acc
+
