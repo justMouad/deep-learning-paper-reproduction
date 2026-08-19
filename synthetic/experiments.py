@@ -211,3 +211,4 @@ def outliers_experiment(cfg: DictConfig):
         )
 
     outliers_lineplot(thetas, losses, show=cfg.show_fig, save=cfg.save_fig)
+
