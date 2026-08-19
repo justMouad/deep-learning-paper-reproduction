@@ -130,3 +130,4 @@ def outliers_lineplot(
 
     if show:
         plt.show()
+
