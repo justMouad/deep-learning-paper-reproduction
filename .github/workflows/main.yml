@@ -37,3 +37,4 @@ jobs:
         run: flake8 .
       - name: Check imports with isort
         run: isort . --check
+
