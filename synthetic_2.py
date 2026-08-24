@@ -11,3 +11,4 @@ def synthetic_2(cfg: DictConfig) -> None:
 
 if __name__ == "__main__":
     synthetic_2()
+
