@@ -7,3 +7,4 @@ hydra-core>=1.1.0
 tqdm
 matplotlib
 seaborn
+
