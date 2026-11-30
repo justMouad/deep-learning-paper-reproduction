@@ -1,107 +1,106 @@
-# [Re] Can gradient clipping mitigate label noise?
+# Gradient Clipping vs. Label Noise: A PyTorch Reproduction
 
 [![Python 3.8](https://img.shields.io/badge/python-3.8-blue.svg)](https://www.python.org/downloads/release/python-380//)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
+**Report:** [ReScience C](http://rescience.github.io/bibliography/Mizrahi_2021.html) · [OpenReview](https://openreview.net/forum?id=TM_SgwWJA23)
 
-### [ReScience](http://rescience.github.io/bibliography/Mizrahi_2021.html) | [OpenReview](https://openreview.net/forum?id=TM_SgwWJA23)
+An unofficial PyTorch re-implementation of *[Can gradient clipping mitigate label noise?](https://openreview.net/pdf?id=rklB76EKPr)* (Menon et al., ICLR 2020). The paper asks how well gradient clipping holds up under symmetric label noise, and introduces partially Huberised (PHuber) variants of standard losses that stay accurate when training labels are corrupted.
 
+We built this as part of the [ML Reproducibility Challenge 2020](https://paperswithcode.com/rc2020) and reproduce **every experiment** from the original paper. To compare against the paper's methods, we also implement two baseline losses:
 
-This is a non-official [PyTorch](https://pytorch.org/) implementation of the ICLR 2020 paper "[Can gradient clipping mitigate label noise?](https://openreview.net/pdf?id=rklB76EKPr)" by Menon et al. This paper studies the robustness of gradient clipping to symmetric label noise, and proposes partially Huberised (PHuber) versions of standard losses, which perform well in the presence of label noise.
-
-For the experiments, the following losses are also implemented:
 - [Unhinged loss](https://arxiv.org/abs/1505.07634v1) (van Rooyen et al., NeurIPS 2015)
 - [Generalized Cross Entropy loss](https://arxiv.org/abs/1805.07836v4) (Zhang & Sabuncu, NeurIPS 2018)
 
-This repository reproduces all the experiments of the original paper, as part of our participation in the [ML Reproducibility Challenge 2020](https://paperswithcode.com/rc2020). Our report can be found on [OpenReview](https://openreview.net/forum?id=TM_SgwWJA23) and in the [ReScience C journal](http://rescience.github.io/bibliography/Mizrahi_2021.html).
+## Contents
 
-
-## Table of Contents
-- [Dependencies](#dependencies)
-- [Training](#training)
-- [Evaluation](#evaluation)
-- [Results](#results)
-- [Pretrained models](#pretrained-models)
+- [Setup](#setup)
+- [Running experiments](#running-experiments)
+- [Evaluating a model](#evaluating-a-model)
+- [Our results](#our-results)
+- [Pretrained checkpoints](#pretrained-checkpoints)
 - [Synthetic experiments](#synthetic-experiments)
-- [Project structure](#project-structure)
+- [Repository layout](#repository-layout)
 - [References](#references)
-- [Citation](#citation)
+- [Citing this work](#citing-this-work)
 
+## Setup
 
-## Dependencies
-This project requires Python >= 3.8. Dependencies can be installed with:
+Python 3.8 or newer is required. Install the dependencies with:
+
 ```
 pip install -r requirements.txt
 ```
 
+## Running experiments
 
-## Training
+Experiments are configured with [Hydra](https://hydra.cc/). You can edit the config files in `conf/` or override any option on the command line. See the [Hydra docs](https://hydra.cc/docs/intro/) for background, and run the following to list every available option:
 
-This project uses [Hydra](https://hydra.cc/) to configure experiments. Configurations can be overridden through config files (in `conf/`) and the command line. For more information, check out the [Hydra documentation](https://hydra.cc/docs/intro/).
-
-With Hydra, configurations can be fully customized directly though the command line. To find out more about the configuration options, run:
 ```
 python3 train.py --help
 ```
 
-To run the experiments from the paper based on real-world datasets  (72 different configurations), only 5 arguments need to be provided:
-- the dataset: `mnist, cifar10, cifar100` (e.g. `dataset=cifar100`)
-- the model: `lenet, resnet50` (e.g. `model=resnet50`)
-- the loss: `ce, gce, linear, phuber_ce, phuber_gce` (e.g. `loss=phuber_ce`)
-- the label corruption probability ρ of the training set (e.g. `dataset.train.corrupt_prob=0.2`)
-- the gradient clipping max norm (gradient clipping is not used by default) (e.g. `hparams.grad_clip_max_norm=0.1`)
+Reproducing the real-world dataset experiments from the paper (72 configurations in total) only needs five arguments:
 
-**Note:** When choosing a dataset and model, the hyper-parameters (e.g. number of epochs, batch size, optimizer, learning rate scheduler, ...) are automatically changed to those used by the authors in their experiments. If needed, these hyper-parameters can also be overridden through command line arguments.
+| Argument | Choices | Example |
+|:--|:--|:--|
+| Dataset | `mnist`, `cifar10`, `cifar100` | `dataset=cifar100` |
+| Model | `lenet`, `resnet50` | `model=resnet50` |
+| Loss | `ce`, `gce`, `linear`, `phuber_ce`, `phuber_gce` | `loss=phuber_ce` |
+| Label corruption probability ρ (training set) | a value between 0 and 1 | `dataset.train.corrupt_prob=0.2` |
+| Gradient clipping max norm (off by default) | a positive number | `hparams.grad_clip_max_norm=0.1` |
 
-### Examples
+> **Note:** Picking a dataset and model automatically loads the hyper-parameters the original authors used (epochs, batch size, optimizer, learning rate scheduler, and so on). Any of them can still be overridden from the command line.
 
-Training LeNet on MNIST using cross-entropy loss and no label corruption:
+### Example commands
+
+**LeNet on MNIST**, cross-entropy loss, clean labels:
 ```
 python3 train.py dataset=mnist model=lenet loss=ce dataset.train.corrupt_prob=0.0
 ```
 
-Training a ResNet-50 on CIFAR-10 using the partially Huberised cross-entropy loss (PHuber-CE) with τ=2, and label corruption probability ρ of 0.2:
-
+**ResNet-50 on CIFAR-10**, partially Huberised cross-entropy (PHuber-CE) with τ=2, ρ=0.2:
 ```
 python3 train.py dataset=cifar10 model=resnet50 loss=phuber_ce loss.tau=2 dataset.train.corrupt_prob=0.2
 ```
 
-Training a ResNet-50 on CIFAR-100 using the Generalized Cross Entropy loss (GCE) and label corruption probability ρ of 0.6, with [mixed precision](https://pytorch.org/blog/accelerating-training-on-nvidia-gpus-with-pytorch-automatic-mixed-precision/):
-
+**ResNet-50 on CIFAR-100**, Generalized Cross Entropy (GCE), ρ=0.6, with [mixed precision](https://pytorch.org/blog/accelerating-training-on-nvidia-gpus-with-pytorch-automatic-mixed-precision/):
 ```
 python3 train.py dataset=cifar100 model=resnet50 loss=gce dataset.train.corrupt_prob=0.6 mixed_precision=true
 ```
 
- Training LeNet on MNIST using cross-entropy loss, and varying label corruption probability ρ (0.0, 0.2, 0.4 and 0.6). This uses [Hydra's multi-run flag](https://hydra.cc/docs/tutorials/basic/running_your_app/multi-run) for parameter sweeps:
-
+**Parameter sweep**: LeNet on MNIST with cross-entropy across ρ = 0.0, 0.2, 0.4, 0.6, using [Hydra's multi-run flag](https://hydra.cc/docs/tutorials/basic/running_your_app/multi-run):
 ```
 python3 train.py --multirun dataset=mnist model=lenet loss=ce dataset.train.corrupt_prob=0.0,0.2,0.4,0.6
 ```
 
-### Run metrics and saved models
-By default, run metrics are logged to [TensorBoard](https://www.tensorflow.org/tensorboard). In addition, the saved models, training parameters and training log can be found in the run's directory, in `outputs/`.
+### Outputs
 
+Metrics are logged to [TensorBoard](https://www.tensorflow.org/tensorboard) by default. Each run also writes its saved models, training parameters, and training log to its own folder under `outputs/`.
 
-## Evaluation
+## Evaluating a model
 
-To evaluate a trained model using `eval.py`, you need to provide:
-- the dataset: `mnist, cifar10, cifar100` (e.g. `dataset=cifar100`)
-- the model: `lenet, resnet50` (e.g. `model=resnet50`)
-- path to the trained model weights (e.g. `checkpoint=path/to/model.pt`)
+`eval.py` needs three arguments:
 
-For example, to evaluate a LeNet model trained on MNIST saved as `models/lenet.pt`, run:
+| Argument | Choices | Example |
+|:--|:--|:--|
+| Dataset | `mnist`, `cifar10`, `cifar100` | `dataset=cifar100` |
+| Model | `lenet`, `resnet50` | `model=resnet50` |
+| Weights path | path to a trained checkpoint | `checkpoint=path/to/model.pt` |
+
+For instance, to evaluate a LeNet trained on MNIST and stored at `models/lenet.pt`:
 ```
 python3 eval.py dataset=mnist model=lenet checkpoint=models/lenet.pt
 ```
 
-By default, trained models are only evaluated on the test set. This can be modified by overriding the `dataset.train.use`, `dataset.val.use` and `dataset.test.use` arguments.
+Only the test set is evaluated unless you override `dataset.train.use`, `dataset.val.use`, or `dataset.test.use`. Run with `--help` to see all evaluation options.
 
-To find out more about the configuration options for evaluation, use the `--help` flag.
+## Our results
 
-## Results
+Test accuracy (%) with the best result per column in **bold**. ρ is the fraction of training labels that were corrupted.
 
-#### MNIST with LeNet-5
+### MNIST with LeNet-5
 
 | Loss function   | ρ = 0.0   | ρ = 0.2   | ρ = 0.4   | ρ = 0.6   |
 |:----------------|:----------|:----------|:----------|:----------|
@@ -114,7 +113,8 @@ To find out more about the configuration options for evaluation, use the `--help
 
 ![mnist_results](docs/mnist.png)
 
-#### CIFAR-10 with ResNet-50
+### CIFAR-10 with ResNet-50
+
 | Loss function   | ρ = 0.0   | ρ = 0.2   | ρ = 0.4   | ρ = 0.6   |
 |:----------------|:----------|:----------|:----------|:----------|
 | CE              | **95.8±0.1**  | 84.0±0.3  | 67.8±0.3  | 44.0±0.2  |
@@ -126,7 +126,7 @@ To find out more about the configuration options for evaluation, use the `--help
 
 ![cifar10_results](docs/cifar10.png)
 
-#### CIFAR-100 with ResNet-50
+### CIFAR-100 with ResNet-50
 
 | Loss function   | ρ = 0.0   | ρ = 0.2   | ρ = 0.4   | ρ = 0.6   |
 |:----------------|:----------|:----------|:----------|:----------|
@@ -140,69 +140,44 @@ To find out more about the configuration options for evaluation, use the `--help
 
 ![cifar100_results](docs/cifar100.png)
 
-## Pretrained models
+## Pretrained checkpoints
 
-For each configuration, the models obtained during the first trial are available on Google Drive:
-- [Pretrained LeNet on MNIST](https://drive.google.com/drive/folders/1FmIQ_ghut66NaQZlADbEk8GYqP7kGeCL?usp=sharing)
-- [Pretrained ResNet-50 on CIFAR-10](https://drive.google.com/drive/folders/1BRlggiJh9ezLMSqnVT1SHMtaaZiCautv?usp=sharing)
-- [Pretrained ResNet-50 on CIFAR-100](https://drive.google.com/drive/folders/1Q_flbou_X2-COO9Bx8Nc20DW2iiDub2a?usp=sharing)
+Models from the first trial of every configuration are hosted on Google Drive:
 
+- [LeNet on MNIST](https://drive.google.com/drive/folders/1FmIQ_ghut66NaQZlADbEk8GYqP7kGeCL?usp=sharing)
+- [ResNet-50 on CIFAR-10](https://drive.google.com/drive/folders/1BRlggiJh9ezLMSqnVT1SHMtaaZiCautv?usp=sharing)
+- [ResNet-50 on CIFAR-100](https://drive.google.com/drive/folders/1Q_flbou_X2-COO9Bx8Nc20DW2iiDub2a?usp=sharing)
 
 ## Synthetic experiments
 
-This repo also reproduces the experiments from the paper based on synthetic datasets. These experiments use simple linear models, which are implemented using NumPy and SciPy.  
-To reproduce the first synthetic experiment (fig. 2a from the paper), run:
+The paper's synthetic-data experiments are reproduced too. They use simple linear models written with NumPy and SciPy.
+
+Figure 2a of the paper:
 ```
 python3 synthetic_1.py
 ```
-To reproduce the second synthetic experiment (fig. 2b from the paper), run:
+
+Figure 2b of the paper:
 ```
 python3 synthetic_2.py
 ```
 
-## Project structure
+## Repository layout
 
-The codebase is separated into 3 parts:
+The code is split into three parts.
 
-#### `phuber/`
-This directory contains all the code related to the deep learning experiments on MNIST, CIFAR-10 and CIFAR-100, using PyTorch.   
-This includes:
-- Noisy MNIST, CIFAR-10 and CIFAR-100 dataset classes (with symmetric label noise), in `phuber/dataset.py`
-- CE, Unhinged, GCE, PHuber-CE and PHuber-GCE losses, in `phuber/loss.py`
-- LeNet-5 and ResNets in `phuber/network.py`
+**`phuber/`**: the PyTorch code for the MNIST, CIFAR-10, and CIFAR-100 experiments.
+- `phuber/dataset.py`: noisy MNIST, CIFAR-10, and CIFAR-100 datasets (symmetric label noise)
+- `phuber/loss.py`: CE, Unhinged, GCE, PHuber-CE, and PHuber-GCE losses
+- `phuber/network.py`: LeNet-5 and ResNet models
 
+**`synthetic/`**: the NumPy/SciPy code for the linear-model experiments on synthetic data.
 
-#### `synthetic/`
-This directory contains all the code related to experiments on synthetic data with linear models, using NumPy and SciPy.
+**`conf/`**: all Hydra configuration files.
+- `conf/hydra`: Hydra settings such as the output folder and logger
+- `conf/synthetic`: configs used only by the synthetic experiments
+- everything else: configs for the deep learning experiments
 
-
-#### `conf/`
-This directory contains all the Hydra config files for both types of experiments:
-- Config files for Hydra settings (e.g. output folder and logger) are contained in `conf/hydra`.  
-- Config files for the synthetic experiments are exclusively contained in `conf/synthetic`.  
-- All the other files in this directory are for the deep learning experiments.
-
-
-## References
-- Menon et al., ["Can gradient clipping mitigate label noise?"](https://openreview.net/pdf?id=rklB76EKPr), ICLR 2020
-- van Rooyen et al., ["Learning with Symmetric Label Noise: The Importance of Being Unhinged"](https://arxiv.org/abs/1505.07634v1), NeurIPS 2015
-- Zhang & Sabuncu, ["Generalized Cross Entropy Loss for Training Deep Neural Networks with Noisy Labels"](https://arxiv.org/abs/1805.07836), NeurIPS 2018
-- LeCun et al., ["Gradient-based learning applied to document recognition"](http://yann.lecun.com/exdb/publis/pdf/lecun-98.pdf), IEEE 1998
-- He et al., ["Deep Residual Learning for Image Recognition"](https://arxiv.org/abs/1512.03385), CVPR 2016
-
-## Citation
-If you find any piece of our code or report useful, please cite:
-```BibTeX
-@inproceedings{mizrahi2021re,
-title={[Re] Can gradient clipping mitigate label noise?},
-author={David Mizrahi and O{\u{g}}uz Kaan Y{\"u}ksel and Aiday Marlen Kyzy},
-booktitle={ML Reproducibility Challenge 2020},
-year={2021},
 url={https://openreview.net/forum?id=TM_SgwWJA23}
 }
 ```
-
-
-
-
-
