@@ -162,22 +162,3 @@ Figure 2b of the paper:
 python3 synthetic_2.py
 ```
 
-## Repository layout
-
-The code is split into three parts.
-
-**`phuber/`**: the PyTorch code for the MNIST, CIFAR-10, and CIFAR-100 experiments.
-- `phuber/dataset.py`: noisy MNIST, CIFAR-10, and CIFAR-100 datasets (symmetric label noise)
-- `phuber/loss.py`: CE, Unhinged, GCE, PHuber-CE, and PHuber-GCE losses
-- `phuber/network.py`: LeNet-5 and ResNet models
-
-**`synthetic/`**: the NumPy/SciPy code for the linear-model experiments on synthetic data.
-
-**`conf/`**: all Hydra configuration files.
-- `conf/hydra`: Hydra settings such as the output folder and logger
-- `conf/synthetic`: configs used only by the synthetic experiments
-- everything else: configs for the deep learning experiments
-
-url={https://openreview.net/forum?id=TM_SgwWJA23}
-}
-```
